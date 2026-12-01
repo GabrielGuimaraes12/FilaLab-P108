@@ -2,15 +2,30 @@
 
 Calculadora Streamlit para Otimização II. Inclui M/M/s, M/M/s/K, M/M/s/N, M/G/1 e prioridades M/M/s com serviço idêntico. O [guia de revisão](REVISAO_P108.md) reúne os recálculos das quatro listas.
 
-## Rodar localmente
+## Rodar no Windows
 
-```sh
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
-python -m pytest -q
+1. Extraia o ZIP. Se precisar instalar o Python, use o instalador do Python 3 para Windows.
+2. Abra a pasta extraída `FilaLab` no Explorador de Arquivos. Digite `powershell` na barra de endereços e pressione Enter.
+3. Execute os comandos abaixo, um de cada vez.
+
+```powershell
+py -m pip install -r requirements.txt
+py -m streamlit run app.py
 ```
 
-Execute os comandos dentro da pasta do projeto. A navegação preserva os campos por modelo durante a sessão. Confira a unidade antes de digitar as taxas. Para guardar comparações, exporte o CSV antes de fechar a aba.
+Se o Windows reconhecer apenas o comando `python`, substitua `py` por `python`. Caso o navegador não abra sozinho, acesse `http://localhost:8501`. Para encerrar, pressione Ctrl+C no PowerShell. Para rodar os testes, use `py -m pytest -q`.
+
+A navegação preserva os campos por modelo durante a sessão. Confira a unidade antes de digitar as taxas. Para guardar comparações, exporte o CSV antes de fechar a aba.
+
+## Prioridades M/M/s
+
+Selecione **Com classes de prioridade** e clique em **Calcular resultados**. Em **Como exibir L e Lq**, escolha:
+
+- **Por classe** para obter os valores da classe k, com Lₖ = λₖWₖ e Lqₖ = λₖWqₖ.
+- **Acumulado correto** para obter o número médio de clientes das classes 1 até k, somando os valores de L e Lq de cada classe.
+- **Convenção dos slides do professor** quando o enunciado pedir para multiplicar a taxa acumulada Λₖ = Σᵢ≤ₖ λᵢ pelos tempos da classe k. Essa convenção produz valores diferentes das médias acumuladas corretas em geral.
+
+W e Wq são sempre da classe k. O CSV dos resultados acompanha a visualização selecionada. A comparação de cenários usa os valores por classe.
 
 ## Abrir em um computador da faculdade
 

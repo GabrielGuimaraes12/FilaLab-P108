@@ -241,9 +241,26 @@ st.divider()
 st.markdown("### 3. Resultados e interpretação")
 if previous_model == "Prioridades M/M/s":
     df = pd.DataFrame(answer)
-    st.dataframe(df.rename(columns={"classe": "Classe", "lambda": "λ", "W": "W", "Wq": "Wq", "L": "L", "Lq": "Lq"}), hide_index=True, use_container_width=True)
+    view = st.radio(
+        "Como exibir L e Lq",
+        ["Por classe", "Acumulado correto", "Convenção dos slides do professor"],
+        key="priority_result_view",
+        horizontal=True,
+    )
+    if view == "Por classe":
+        st.caption("Lₖ = λₖWₖ e Lqₖ = λₖWqₖ. Use para obter o número médio de clientes da classe k.")
+    else:
+        df["Λ"] = df["lambda"].cumsum()
+        if view == "Acumulado correto":
+            df[["L", "Lq"]] = df[["L", "Lq"]].cumsum()
+            st.caption("L e Lq somam os valores individuais das classes 1 a k. Use para obter o número médio de clientes dessas classes juntas.")
+        else:
+            df["L"] = df["Λ"] * df["W"]
+            df["Lq"] = df["Λ"] * df["Wq"]
+            st.warning("Convenção dos slides do professor: Lₖ = ΛₖWₖ e Lqₖ = ΛₖWqₖ, com Λₖ = Σᵢ≤ₖ λᵢ. Use quando o enunciado pedir essa convenção. Esses valores não são as médias acumuladas corretas.")
+    st.dataframe(df.rename(columns={"classe": "Classe", "lambda": "λ"}), hide_index=True, use_container_width=True)
     st.plotly_chart(px.bar(df, x="classe", y="Wq", title="Espera média na fila por classe", labels={"classe": "Classe de prioridade", "Wq": f"Tempo ({result_unit})"}), use_container_width=True)
-    st.caption("As métricas representam cada classe individualmente. Com retomada, Wq inclui o tempo de interrupção. Classes com λ=0 não têm observações.")
+    st.caption("W e Wq continuam por classe em todas as visualizações. Com retomada, Wq inclui o tempo de interrupção. Classes com λ=0 não têm observações.")
     rule = "Com retomada" if parameters["preemptive"] else "Sem interrupção"
     render_scenarios("prioridade", [
         {"Unidade": result_unit, "s": parameters["s"], "μ": parameters["mu"], "Regra": rule,
@@ -251,7 +268,7 @@ if previous_model == "Prioridades M/M/s":
          "Lq": row["Lq"], "L": row["L"]}
         for row in answer
     ])
-    export = df.assign(unidade=result_unit, servidores=parameters["s"], mu=parameters["mu"], regra=rule).to_csv(index=False).encode("utf-8-sig")
+    export = df.assign(unidade=result_unit, servidores=parameters["s"], mu=parameters["mu"], regra=rule, visualizacao=view).to_csv(index=False).encode("utf-8-sig")
 else:
     r = answer
     row1 = st.columns(4)

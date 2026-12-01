@@ -57,3 +57,35 @@ def test_priority_comparison_keeps_both_configurations():
     next(b for b in app.button if b.label == "Salvar cenário atual").click().run()
     comparison = app.dataframe[1].value
     assert set(zip(comparison["Cenário"], comparison["s"])) == {("Equipe A", 1), ("Equipe B", 2)}
+
+
+def test_preemptive_priority_result_views():
+    app = AppTest.from_file(str(APP), default_timeout=20).run()
+    next(r for r in app.radio if r.label == "Tipo de problema").set_value("Com classes de prioridade").run()
+    app.number_input(key="_input_Prioridades M/M/s_s").set_value(2).run()
+    app.number_input(key="_input_Prioridades M/M/s_mu_rate").set_value(3.0).run()
+    rates = [0.2, 0.6, 1.2]
+    for i, rate in enumerate(rates):
+        app.number_input(key=f"_input_Prioridades M/M/s_class_{i}").set_value(rate).run()
+    app.radio(key="_rule_Prioridades M/M/s").set_value("Com interrupção").run()
+    calculate(app)
+
+    by_class = app.dataframe[0].value
+    assert by_class["λ"].tolist() == rates
+    for count, duration in [("L", "W"), ("Lq", "Wq")]:
+        assert by_class[count].tolist() == pytest.approx((by_class["λ"] * by_class[duration]).tolist())
+
+    for view in ["Acumulado correto", "Convenção dos slides do professor"]:
+        app.radio(key="priority_result_view").set_value(view).run()
+        assert not app.exception
+        assert all("Você alterou os parâmetros" not in warning.value for warning in app.warning)
+        displayed = app.dataframe[0].value
+        for count, duration in [("L", "W"), ("Lq", "Wq")]:
+            assert displayed[duration].equals(by_class[duration])
+            if view == "Acumulado correto":
+                expected = by_class[count].cumsum()
+            else:
+                expected = by_class["λ"].cumsum() * by_class[duration]
+            assert displayed[count].tolist() == pytest.approx(expected.tolist())
+
+    assert displayed["Lq"].iloc[-1] != pytest.approx(by_class["Lq"].sum())
